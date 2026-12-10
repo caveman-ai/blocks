@@ -1,5 +1,6 @@
-# The OpenCode plugin: hooks install writes it with the binary baked in; driven under bun, a bash call
-# that matches a block gets the hint appended to its output, and other calls are left alone.
+# The OpenCode plugin: hooks install writes it with the binary baked in; driven under bun as
+# OpenCode 2, a shell call that matches a block gets the hint appended to its result, and other
+# calls are left alone.
 [!exec:python3] skip 'python3 is not on PATH'
 [!exec:bun] skip 'bun is not on PATH'
 env HOME=$WORK/home XDG_STATE_HOME=$WORK/state
@@ -16,21 +17,27 @@ grep '^// .*/caveman-blocks hook --harness generic$' $WORK/home/.config/opencode
 exec bun ../drive.mjs $WORK/home/.config/opencode/plugins/caveman-blocks.js
 stdout '^matched: 1 rows\n\nBlocks: json-peek covers this. Next time: caveman-blocks run json-peek --path <path>$'
 stdout '^plain: ok$'
+stdout '^failed: left alone$'
 
 exec caveman-blocks hooks uninstall --harness opencode
 stdout '^opencode: removed from ~/.config/opencode/plugins/caveman-blocks.js$'
 ! exists $WORK/home/.config/opencode/plugins/caveman-blocks.js
 
 -- drive.mjs --
-// Plays OpenCode: one plugin instance, a before and an after per call, cwd the repo.
+// Plays OpenCode 2: setup() registers the hooks of one plugin instance, cwd the repo.
 const mod = await import(process.argv[2]);
-const hooks = await mod.CavemanBlocks({ directory: process.cwd() });
-const run = async (callID, command, result) => {
-  const args = { command };
-  await hooks["tool.execute.before"]({ tool: "bash", sessionID: "e2e", callID }, { args });
-  const output = { title: "bash", output: result, metadata: {} };
-  await hooks["tool.execute.after"]({ tool: "bash", sessionID: "e2e", callID, args }, output);
-  return output.output;
+const hooks = {};
+await mod.default.setup({
+  location: { directory: process.cwd() },
+  tool: { hook: async (name, handler) => { hooks[name] = handler; } },
+});
+const run = async (id, command, result, status = "completed") => {
+  const input = { command };
+  await hooks["execute.before"]({ tool: "shell", sessionID: "e2e", id, input });
+  const event = { tool: "shell", sessionID: "e2e", id, status, input, result: { content: result, output: result } };
+  await hooks["execute.after"](event);
+  return event.result.content;
 };
 console.log("matched: " + await run("c1", "python3 - <<'EOF'\nimport json\nd=json.load(open('x.json'))\nprint(d.keys())\nEOF", "1 rows"));
 console.log("plain: " + await run("c2", "ls", "ok"));
+console.log("failed: " + await run("c3", "python3 - <<'EOF'\nimport json\nprint(json.load(open('x.json')).keys())\nEOF", "left alone", "error"));
