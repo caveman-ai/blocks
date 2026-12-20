@@ -82,6 +82,32 @@ func TestVerifyPassWritesStamp(t *testing.T) {
 	}
 }
 
+func TestVerifyPreservesEditDuringExample(t *testing.T) {
+	for _, tc := range []struct{ name, answer string }{
+		{"pass", `{"ok":true}`},
+		{"fail", `{}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			// Model an editor save during the example, including a same-size edit.
+			body := `from pathlib import Path
+p = Path(__file__)
+p.write_bytes(p.read_bytes()[:-1] + b"2")
+print('` + tc.answer + `')
+# version 1`
+			b := fakeBlock(t, root, "changed", body, "ok")
+			b.Header.Effects = blockfile.EffectWriteWorkspace
+			o := Verify(root, b, nil, nil, stubs)
+			if got := read(t, b.Path); got != body[:len(body)-1]+"2" {
+				t.Errorf("expected the edited source to remain intact")
+			}
+			if o.Status != Fail || !strings.Contains(o.Reason, "changed during verification") {
+				t.Errorf("expected explicit concurrent-change failure, got %+v", o)
+			}
+		})
+	}
+}
+
 func TestVerifyFixturesExpansion(t *testing.T) {
 	root := t.TempDir()
 	alt := t.TempDir()
