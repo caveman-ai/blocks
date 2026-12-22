@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -102,7 +103,7 @@ func Verify(root string, b *blockfile.Block, fixtures map[string][]byte, allow [
 		next = blockfile.Stamp{Verified: old.Verified, State: "quarantined"}
 	}
 	if !opts.Check && next != old {
-		if err := writeBlock(b.Path, stampFn(b, next)); err != nil {
+		if err := writeBlock(b.Path, b.Source, stampFn(b, next)); err != nil {
 			o.Status, o.Reason = Fail, "write stamp: "+err.Error()
 		}
 	}
@@ -180,7 +181,8 @@ func failureDetail(stdout, stderr []byte) string {
 }
 
 // writeBlock replaces the regular file at path with data via a temp file and rename, keeping its mode.
-func writeBlock(path string, data []byte) error {
+// Refuse edits made since the example was loaded instead of replacing them with stale source.
+func writeBlock(path string, original, data []byte) error {
 	fi, err := os.Lstat(path)
 	if err != nil {
 		return err
@@ -203,6 +205,20 @@ func writeBlock(path string, data []byte) error {
 	}
 	if err := tmp.Close(); err != nil {
 		return err
+	}
+	// Examples may run for minutes. Check again immediately before publishing the stamp,
+	// after preparing the replacement, so an edit during the example remains untouched.
+	current, err := os.OpenFile(path, os.O_RDONLY|repo.NoFollow, 0)
+	if err != nil {
+		return err
+	}
+	content, readErr := io.ReadAll(io.LimitReader(current, int64(len(original))+1))
+	current.Close()
+	if readErr != nil {
+		return readErr
+	}
+	if !bytes.Equal(content, original) {
+		return fmt.Errorf("%s: block changed during verification; retry", path)
 	}
 	return os.Rename(tmp.Name(), path)
 }
