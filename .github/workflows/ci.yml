@@ -20,8 +20,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Linux on Blacksmith; macOS stays on GitHub-hosted runners.
-        os: [blacksmith-4vcpu-ubuntu-2404, macos-latest]
+        # Run on GitHub-hosted Linux and macOS runners.
+        os: [ubuntu-24.04, macos-latest]
         part: [go, blocks]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
@@ -76,7 +76,7 @@ jobs:
   # The Go tests and make targets assume unix paths and sh; on Windows the binary is built, vetted and
   # driven through hooks install, status and uninstall in Git Bash, the shell Claude Code runs hooks in.
   windows:
-    runs-on: blacksmith-8vcpu-windows-2025
+    runs-on: windows-2025
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
