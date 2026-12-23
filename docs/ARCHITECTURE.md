@@ -122,7 +122,8 @@ Nothing reads the lock in v0; it exists so phase 2's `diff` and `update` have pr
 - `init` is per repo: `.blocks/`, `config.toml` with defaults, `sync`.
 - Channels: GitHub releases with checksums, Homebrew tap, `install.sh`, and `npx caveman-blocks` through
   a shim package with per-platform optional packages. The npm path exists for the first-minute install
-  and hands over to the stable native path; decision 0007.
+  and hands over to the stable native path; decision 0007. Published today: GitHub releases and
+  `install.sh`. The tap skips prereleases, and npm publishing waits on a registry token.
 
 ## Performance budget
 

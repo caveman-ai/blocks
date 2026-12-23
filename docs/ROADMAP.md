@@ -3,12 +3,12 @@
 Gates are go/no-go decisions on the next phase. Failing a gate reshapes the product; it does not get
 worked around.
 
-## Phase 0: foundation (this)
+## Phase 0: foundation (done)
 
 Docs, format, decisions, repo layout, CI skeleton. Done when a reviewer can build the v0 from the docs
 without asking a question that the docs should have answered.
 
-## Phase 1: v0, local only
+## Phase 1: v0, local only (prereleases v0.1.0-rc.1 to rc.5)
 
 - `init`, `add`, `run`, `lint`, `verify` (with `--check`), `sync` (with `--check`), `scan`, `stats`, `promote` (brief only), `retire`, `export`, `doctor`
 - `hooks install|uninstall|status` for Claude Code, Codex CLI and Cursor
@@ -17,7 +17,8 @@ without asking a question that the docs should have answered.
 - Hook engine with golden decision tables; hint and capture only; rule 1 under 5 ms
 - State dir outside the repo; scrub list with golden tests
 - Opt-out usage telemetry, counts only, so the gates below can be read across installs (decision 0011)
-- Release: GitHub releases, Homebrew tap, `curl | sh`, `npx caveman-blocks`
+- Release: GitHub releases and `curl | sh`. The Homebrew tap and `npx caveman-blocks` are wired; the tap
+  skips prereleases and npm publishing waits on a registry token
 
 **Gate 1, dogfood on two repositories for two weeks** (candidates: the `caveman` repo and this one; a repo
 with a hard byte cap on its instruction file needs the import form). Pass if: `run` events on most
