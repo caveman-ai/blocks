@@ -40,9 +40,10 @@ type Profile struct {
 	TrustNote    string    `toml:"trust_note"`
 }
 
-var envDefault = regexp.MustCompile(`^\$\{([A-Z_]+):-([^}]*)\}`)
+var envDefault = regexp.MustCompile(`^\$\{([A-Z_]+):-((?:\$\{[^}]*\}|[^}])*)\}`)
 
 // resolveEnv replaces a leading ${VAR:-default} with $VAR when it is set and non-empty, else default.
+// The default may itself start with one ${VAR:-default}.
 func resolveEnv(p string) string {
 	m := envDefault.FindStringSubmatch(p)
 	if m == nil {
@@ -51,11 +52,11 @@ func resolveEnv(p string) string {
 	if v := os.Getenv(m[1]); v != "" {
 		return v + p[len(m[0]):]
 	}
-	return m[2] + p[len(m[0]):]
+	return resolveEnv(m[2]) + p[len(m[0]):]
 }
 
 // Profiles returns the embedded harness profiles sorted by phase, then name, their config and detect
-// paths resolved against the environment (CLAUDE_CONFIG_DIR, CODEX_HOME).
+// paths resolved against the environment (CLAUDE_CONFIG_DIR, CODEX_HOME, OPENCODE_CONFIG_DIR).
 func Profiles() ([]Profile, error) {
 	var m map[string]Profile
 	if err := toml.Unmarshal(profilesTOML, &m); err != nil {

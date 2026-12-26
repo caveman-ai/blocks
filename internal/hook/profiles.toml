@@ -1,7 +1,7 @@
 # One table per harness (docs/INTEGRATION.md, layer 3). Facts from docs/research/harness-hooks-2026-10-03.md.
 # `hooks install`, `hooks uninstall` and `hooks status` read this: config file, format, events, timeout.
 # A path may start with ${VAR:-default}: the harness's own config-dir variable when set, else default.
-# OpenCode has none: OPENCODE_CONFIG_DIR adds a directory, it does not move ~/.config/opencode.
+# OpenCode reads OPENCODE_CONFIG_DIR, else opencode/ under XDG_CONFIG_HOME, else ~/.config/opencode.
 # pi moves its agent directory with PI_CODING_AGENT_DIR.
 
 [claude-code]
@@ -40,8 +40,8 @@ trust_note = "Cursor also loads Claude Code hook files by default; the hook dedu
 [opencode]
 phase = 1
 dialect = "generic"
-detect = ["~/.config/opencode"]
-config = "~/.config/opencode/plugins/caveman-blocks.js"
+detect = ["${OPENCODE_CONFIG_DIR:-${XDG_CONFIG_HOME:-~/.config}/opencode}"]
+config = "${OPENCODE_CONFIG_DIR:-${XDG_CONFIG_HOME:-~/.config}/opencode}/plugins/caveman-blocks.js"
 config_format = "opencode-plugin"
 pre_event = { name = "tool.execute.before", matcher = "bash" }
 post_event = { name = "tool.execute.after", matcher = "bash" }

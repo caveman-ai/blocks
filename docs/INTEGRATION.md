@@ -123,6 +123,7 @@ and rule 2 dedupes the double call when a user has both the plugin and the user-
 ## The OpenCode plugin
 
 OpenCode has no hook file; it loads `.js` plugins from `~/.config/opencode/plugins/` and `.opencode/plugins/`.
+`OPENCODE_CONFIG_DIR` or `XDG_CONFIG_HOME` moves the first one, and `hooks install` follows them.
 `plugins/caveman-blocks/opencode/caveman-blocks.js` is one: `tool.execute.before` on `bash` sends the
 generic request to `caveman-blocks hook --harness generic` and keeps the hint by call id, and
 `tool.execute.after` appends it to the tool output, since the before-hook has no context field. The
