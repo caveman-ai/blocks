@@ -25,6 +25,8 @@ stdout '^opencode: removed from ~/.config/opencode/plugins/caveman-blocks.js$'
 
 -- drive.mjs --
 // Plays OpenCode 2: setup() registers the hooks of one plugin instance, cwd the repo.
+import assert from "node:assert/strict";
+
 const mod = await import(process.argv[2]);
 const hooks = {};
 await mod.default.setup({
@@ -38,6 +40,14 @@ const run = async (id, command, result, status = "completed") => {
   await hooks["execute.after"](event);
   return event.result.content;
 };
-console.log("matched: " + await run("c1", "python3 - <<'EOF'\nimport json\nd=json.load(open('x.json'))\nprint(d.keys())\nEOF", "1 rows"));
+const command = "python3 - <<'EOF'\nimport json\nd=json.load(open('x.json'))\nprint(d.keys())\nEOF";
+console.log("matched: " + await run("c1", command, "1 rows"));
 console.log("plain: " + await run("c2", "ls", "ok"));
 console.log("failed: " + await run("c3", "python3 - <<'EOF'\nimport json\nprint(json.load(open('x.json')).keys())\nEOF", "left alone", "error"));
+
+const parts = await run("c4", command, [{ type: "text", text: "first" }, { type: "text", text: "second" }]);
+assert.deepEqual(parts, [
+  { type: "text", text: "first" },
+  { type: "text", text: "second" },
+  { type: "text", text: "Blocks: json-peek covers this. Next time: caveman-blocks run json-peek --path <path>" },
+]);
