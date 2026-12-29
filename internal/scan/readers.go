@@ -109,7 +109,7 @@ func (Codex) Commands(path string) (Result, error) {
 // session is the file name without .jsonl, or the parent session for a subagent transcript.
 func session(path string) string {
 	dir := filepath.Dir(path)
-	for d := dir; d != "." && d != string(filepath.Separator); d = filepath.Dir(d) {
+	for d := dir; filepath.Dir(d) != d; d = filepath.Dir(d) { // ends at ".", "/" or a volume root
 		if filepath.Base(d) == "subagents" {
 			return filepath.Base(filepath.Dir(d))
 		}

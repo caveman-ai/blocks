@@ -86,6 +86,7 @@ jobs:
       - run: go vet ./...
       - run: go test ./internal/hook/install ./internal/hook -run "TestMarker|TestProfile"
       - run: go test ./internal/repo -run TestBinaryName
+      - run: go test ./internal/scan -run TestSession
       - run: go build -o bin/caveman-blocks.exe ./cmd/caveman-blocks
       - run: scripts/smoke-hooks.sh "$PWD/bin/caveman-blocks.exe"
         shell: bash

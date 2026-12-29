@@ -135,6 +135,13 @@ func TestSessionOfSubagent(t *testing.T) {
 	}
 }
 
+// The walk up from an absolute path has to end at a volume root (C:\ on Windows) as well as at /.
+func TestSessionStopsAtVolumeRoot(t *testing.T) {
+	if got := session(filepath.Join(t.TempDir(), "sess-1.jsonl")); got != "sess-1" {
+		t.Fatalf("session = %s", got)
+	}
+}
+
 func blocks() []MatchInfo {
 	return []MatchInfo{
 		{Name: "json-peek", Matches: []*regexp.Regexp{regexp.MustCompile(`json\.loads?\(`)}},
