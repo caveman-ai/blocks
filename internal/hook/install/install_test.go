@@ -167,7 +167,7 @@ func TestInstallFollowsSymlinkAndQuotes(t *testing.T) {
 // TestInstallFile covers the whole-file formats, opencode-plugin and pi-extension: a file written
 // once, removed only when ours.
 func TestInstallFile(t *testing.T) {
-	for format, hookName := range map[string]string{"opencode-plugin": `"tool.execute.after"`, "pi-extension": `pi.on("tool_result"`} {
+	for format, hookName := range map[string]string{"opencode-plugin": `"execute.after"`, "pi-extension": `pi.on("tool_result"`} {
 		t.Run(format, func(t *testing.T) { installFile(t, format, hookName) })
 	}
 }
