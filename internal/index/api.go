@@ -127,17 +127,19 @@ func Section(file []byte) (string, bool) {
 	return strings.TrimSuffix(text, "\n"), true
 }
 
-// locate returns the byte range strictly between the markers: the first end marker and the last
-// start marker before it, so a stray start marker earlier in the file is left alone.
+// locate pairs the first end marker after a start with the nearest preceding start.
+// Unmatched markers before that pair stay outside the managed section.
 func locate(file []byte) (start, end int, ok bool) {
-	end = bytes.Index(file, []byte(MarkerEnd))
-	if end < 0 {
+	first := bytes.Index(file, []byte(MarkerStart))
+	if first < 0 {
 		return 0, 0, false
 	}
+	offset := bytes.Index(file[first:], []byte(MarkerEnd))
+	if offset < 0 {
+		return 0, 0, false
+	}
+	end = first + offset
 	start = bytes.LastIndex(file[:end], []byte(MarkerStart))
-	if start < 0 {
-		return 0, 0, false
-	}
 	return start + len(MarkerStart), end, true
 }
 
