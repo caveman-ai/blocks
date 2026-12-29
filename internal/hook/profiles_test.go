@@ -51,10 +51,14 @@ func TestProfileConfigEnv(t *testing.T) {
 		t.Setenv("CLAUDE_CONFIG_DIR", "")
 		t.Setenv("CODEX_HOME", "")
 		t.Setenv("PI_CODING_AGENT_DIR", "")
+		t.Setenv("OPENCODE_CONFIG_DIR", "")
+		t.Setenv("XDG_CONFIG_HOME", "")
 		if unset {
 			os.Unsetenv("CLAUDE_CONFIG_DIR")
 			os.Unsetenv("CODEX_HOME")
 			os.Unsetenv("PI_CODING_AGENT_DIR")
+			os.Unsetenv("OPENCODE_CONFIG_DIR")
+			os.Unsetenv("XDG_CONFIG_HOME")
 		}
 		got := paths()
 		for name, want := range map[string][2]string{
@@ -72,16 +76,23 @@ func TestProfileConfigEnv(t *testing.T) {
 	t.Setenv("CLAUDE_CONFIG_DIR", "/home/u/.claude-max5")
 	t.Setenv("CODEX_HOME", "/srv/codex")
 	t.Setenv("PI_CODING_AGENT_DIR", "/srv/pi")
+	t.Setenv("XDG_CONFIG_HOME", "/srv/xdg")
 	got := paths()
 	for name, want := range map[string][2]string{
 		"claude-code": {"/home/u/.claude-max5/settings.json", "/home/u/.claude-max5"},
 		"codex":       {"/srv/codex/hooks.json", "/srv/codex"},
 		"cursor":      {"~/.cursor/hooks.json", "~/.cursor"},
+		"opencode":    {"/srv/xdg/opencode/plugins/caveman-blocks.js", "/srv/xdg/opencode"},
 		"pi":          {"/srv/pi/extensions/caveman-blocks.js", "/srv/pi"},
 	} {
 		if got[name] != want {
 			t.Errorf("set: %s: %v, want %v", name, got[name], want)
 		}
+	}
+	t.Setenv("OPENCODE_CONFIG_DIR", "/srv/opencode") // wins over XDG_CONFIG_HOME
+	want := [2]string{"/srv/opencode/plugins/caveman-blocks.js", "/srv/opencode"}
+	if got := paths()["opencode"]; got != want {
+		t.Errorf("OPENCODE_CONFIG_DIR set: opencode: %v, want %v", got, want)
 	}
 	if got := resolveEnv("~/${X:-y}/z"); got != "~/${X:-y}/z" {
 		t.Errorf("only a leading ${VAR:-default} resolves; got %s", got)
