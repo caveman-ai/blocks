@@ -79,6 +79,16 @@ func TestUpsert(t *testing.T) {
 		name, file, want string
 	}{
 		{name: "empty file", file: "", want: section},
+		{
+			name: "unmatched end before a new section",
+			file: MarkerEnd + "\nNotes.\n",
+			want: MarkerEnd + "\nNotes.\n\n" + section,
+		},
+		{
+			name: "unmatched ends before an existing section",
+			file: MarkerEnd + "\n" + MarkerEnd + "\n" + MarkerStart + "\nold\n" + MarkerEnd + "\nAfter.\n",
+			want: MarkerEnd + "\n" + MarkerEnd + "\n" + section + "After.\n",
+		},
 		{name: "no section", file: "# Repo\n\nText.\n", want: "# Repo\n\nText.\n\n" + section},
 		{name: "no trailing newline", file: "# Repo", want: "# Repo\n\n" + section},
 		{
