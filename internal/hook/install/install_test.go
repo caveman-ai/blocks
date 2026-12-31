@@ -260,6 +260,8 @@ func TestMarker(t *testing.T) {
 		rc4Windows,
 		`'C:\Users\Jane Doe\.local\share\caveman-blocks\bin\caveman-blocks' hook --harness claude`,
 		`d:\caveman-blocks hook --harness codex`,
+		`C:"\cb\caveman-blocks.exe" hook --harness claude`,
+		`C:"\Users\Jane O'Doe (x86)\bin\caveman-blocks.exe" hook --harness claude`,
 	}
 	notOurs := []string{
 		"caveman-blocks hook --harness claude",                     // relative: a user's own entry
@@ -276,7 +278,9 @@ func TestMarker(t *testing.T) {
 		`'C:\Users\me\wrap.cmd' 'C:\cb\caveman-blocks.exe' hook --harness claude`, // a user's wrapper
 		`'C:\cb\caveman-blocks.exe' hook --harness claude; echo done`,
 		`cmd /c 'C:\cb\caveman-blocks.exe' hook --harness claude`,
-		`"C:\cb\caveman-blocks.exe" hook --harness claude`, // quote writes single quotes only
+		`"C:\cb\caveman-blocks.exe" hook --harness claude`, // never written with the drive in the quotes
+		`C:"\cb\caveman-blocks.exe hook --harness claude`,
+		`C:"\cb\x.exe" "\caveman-blocks.exe" hook --harness claude`,
 		"bash -c '/opt/cb/caveman-blocks hook --harness claude'",
 		"/opt/cb/caveman-blocks run json-peek",
 	}
@@ -288,6 +292,30 @@ func TestMarker(t *testing.T) {
 	for _, c := range notOurs {
 		if marker.MatchString(c) {
 			t.Errorf("taken as ours: %s", c)
+		}
+	}
+}
+
+// TestMarkerCodexWindowsPath: only Codex gets the form PowerShell and cmd both run, and only for a Windows path.
+func TestMarkerCodexWindowsPath(t *testing.T) {
+	const jane = `C:\Users\Jane Doe\bin\caveman-blocks.exe`
+	for _, c := range []struct{ format, bin, want string }{
+		{"codex-hooks", jane, `C:"\Users\Jane Doe\bin\caveman-blocks.exe" hook --harness claude`},
+		{"codex-hooks", `C:\cb\caveman-blocks.exe`, `C:"\cb\caveman-blocks.exe" hook --harness claude`},
+		{"codex-hooks", "/Users/Jane Doe/caveman-blocks", `'/Users/Jane Doe/caveman-blocks' hook --harness claude`},
+		{"claude-settings", jane, `'` + jane + `' hook --harness claude`},
+		{"cursor-hooks", jane, `'` + jane + `' hook --harness cursor --phase pre`},
+	} {
+		f, err := For(c.format)
+		if err != nil {
+			t.Fatal(err)
+		}
+		entry := string(f.entries(c.bin)[0].val)
+		if !strings.Contains(entry, `"command":`+string(marshal(c.want))) {
+			t.Errorf("%s %s\n got: %s\nwant: %s", c.format, c.bin, entry, c.want)
+		}
+		if m := marker.FindStringSubmatch(c.want); m == nil || unquote(m[1]) != c.bin {
+			t.Errorf("%s: read back as %q", c.want, m)
 		}
 	}
 }

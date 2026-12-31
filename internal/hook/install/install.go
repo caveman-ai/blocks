@@ -21,9 +21,11 @@ import (
 
 // marker matches exactly the command entries writes, `<bin> hook --harness <d>[ --phase pre|post]`,
 // where bin is an absolute path ending in /caveman-blocks, or a drive-letter path ending in
-// \caveman-blocks.exe or \caveman-blocks (v0.1.0-rc.4 wrote the Windows copy without .exe), bare or
-// single-quoted by quote. Group 1 is bin as written. A user's own wrapper around caveman-blocks is not ours.
+// \caveman-blocks.exe or \caveman-blocks (v0.1.0-rc.4 wrote the Windows copy without .exe), bare,
+// single-quoted by quote or written by quoteAnyShell. Group 1 is bin as written. A user's own wrapper
+// around caveman-blocks is not ours.
 var marker = regexp.MustCompile(`^(` + binPattern(`\S*`) + `|'(?:` + binPattern(`(?:[^']|'\\'')*`) + `)'` +
+	`|[A-Za-z]:"(?:\\[^"]*)?\\caveman-blocks(?:\.exe)?"` +
 	`) hook --harness [a-z]+(?: --phase (?:pre|post))?$`)
 
 // binPattern is an absolute caveman-blocks path whose directory part matches dir.
@@ -35,6 +37,7 @@ func binPattern(dir string) string {
 type Format struct {
 	harness   string // value of --harness in our command: the profile's dialect
 	cursor    bool   // cursor-hooks shape; otherwise the Claude Code shape
+	codex     bool   // codex-hooks: the Claude Code shape, run by PowerShell or cmd on Windows
 	plugin    string // opencode-plugin, pi-extension: the embedded source of a whole file of ours (file.go)
 	pre, post hook.HookEvent
 	timeout   int // in the harness's own unit (profile timeout.unit)
@@ -44,7 +47,9 @@ type Format struct {
 func For(format string) (Format, error) {
 	var f Format
 	switch format {
-	case "claude-settings", "codex-hooks":
+	case "claude-settings":
+	case "codex-hooks":
+		f.codex = true
 	case "cursor-hooks":
 		f.cursor = true
 	case "opencode-plugin":
@@ -81,7 +86,11 @@ type cmdHook struct {
 // entries renders our entries for bin: the pre event, plus the post event when the profile has one,
 // in which case each command names its phase.
 func (f Format) entries(bin string) []entry {
-	base := quote(bin) + " hook --harness " + f.harness
+	word := quote(bin)
+	if f.codex {
+		word = quoteAnyShell(bin)
+	}
+	base := word + " hook --harness " + f.harness
 	type event struct {
 		ev  hook.HookEvent
 		cmd string
@@ -352,7 +361,21 @@ func quote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }
 
+var drivePath = regexp.MustCompile(`^[A-Za-z]:\\`)
+
+// quoteAnyShell quotes a Windows path for Codex, which runs hooks in PowerShell or cmd. PowerShell takes a line
+// that starts with a quote for a string, not a program, and cmd has no single quotes; both run C:"\dir\x.exe".
+func quoteAnyShell(s string) string {
+	if !drivePath.MatchString(s) {
+		return quote(s)
+	}
+	return s[:2] + `"` + s[2:] + `"`
+}
+
 func unquote(s string) string {
+	if len(s) >= 4 && s[1:3] == `:"` {
+		return s[:2] + s[3:len(s)-1]
+	}
 	if len(s) >= 2 && s[0] == '\'' && s[len(s)-1] == '\'' {
 		return strings.ReplaceAll(s[1:len(s)-1], `'\''`, "'")
 	}

@@ -84,7 +84,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: { go-version-file: go.mod }
       - run: go vet ./...
-      - run: go test ./internal/hook/install ./internal/hook -run "TestMarker|TestProfile"
+      - run: go test ./internal/hook/install ./internal/hook -run "TestMarker|TestProfile|TestCodex"
       - run: go test ./internal/repo -run TestBinaryName
       - run: go build -o bin/caveman-blocks.exe ./cmd/caveman-blocks
       - run: scripts/smoke-hooks.sh "$PWD/bin/caveman-blocks.exe"

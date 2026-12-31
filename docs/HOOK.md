@@ -127,6 +127,9 @@ copy's version with the invoking binary and refresh it by writing a temp file an
 place, so a running hook is not disturbed. `doctor` reports version skew and a path that no longer
 resolves.
 
+On Windows, Codex runs the command in PowerShell or cmd, so its entry is written as
+`C:"\...\caveman-blocks.exe" hook --harness claude`, which both run.
+
 ## Delivery of the hint
 
 Claude Code and Codex accept `additionalContext` on an allowed pre-run call and deliver it alongside
