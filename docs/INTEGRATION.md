@@ -45,6 +45,7 @@ dialects than harnesses because several harnesses accept the same shapes:
 | `cursor` | Cursor native | `permission: "deny"` + `agent_message` | none | `additional_context` |
 | `copilot` | Copilot camelCase | `permissionDecision: "deny"` + `permissionDecisionReason` | none | `additionalContext` |
 | `gemini` | Gemini CLI | `decision: "deny"` + `reason` | none | `hookSpecificOutput.additionalContext` |
+| `agy` | Antigravity CLI | `decision: "deny"` + `reason` | `reason` | none |
 | `generic` | anything else | `action` | `hint` | `hint` |
 
 Dialects live in `internal/hook/dialect/<name>` and each is under 150 lines: a struct for the input, a
@@ -115,10 +116,12 @@ Plugins format (`core-plugins/src/loader.rs`, the `AgentPlugin` branch), only fr
 and `.agents/plugins/marketplace.json`, so `claude plugin marketplace add caveman-ai/blocks` and
 `codex plugin marketplace add caveman-ai/blocks` both find it. The plugin does not contain the binary:
 `hooks/pre-tool-use.sh` forwards stdin to the copy `hooks install` made, then to `caveman-blocks` on
-PATH, and answers `{}` when neither exists. Its command reads the plugin root from `PLUGIN_ROOT` or
-`CLAUDE_PLUGIN_ROOT`, whichever the harness exports. The hook speaks the `claude` dialect either way,
-and rule 2 dedupes the double call when a user has both the plugin and the user-level hook entry.
-`testdata/e2e/codex-plugin.txtar` runs the shim under both variables and without a binary.
+PATH, and answers `{}` when neither exists. agy imports the same plugin and denies on `{}`, so a payload
+with its `toolCall` key gets the `agy` dialect, or a plain allow from the shim when there is no binary.
+Its command reads the plugin root from `PLUGIN_ROOT` or `CLAUDE_PLUGIN_ROOT`, whichever the harness
+exports. For Claude Code and Codex the hook speaks the `claude` dialect, and rule 2 dedupes the double
+call when a user has both the plugin and the user-level hook entry. `testdata/e2e/codex-plugin.txtar`
+runs the shim under both variables, with an agy payload, and without a binary.
 
 ## The OpenCode plugin
 

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
@@ -38,6 +39,50 @@ func TestHookWatchdog(t *testing.T) {
 	}
 	if d := time.Since(start); d < hookDeadline || d > hookDeadline+3*time.Second {
 		t.Fatalf("answered after %v, want about %v", d, hookDeadline)
+	}
+}
+
+// agyPayload is the PreToolUse call the Antigravity CLI sends (issue #30).
+func agyPayload(root, command string) []byte {
+	return []byte(fmt.Sprintf(`{"hookEventName":"PreToolUse","conversationId":"a1","cwd":%q,"toolCall":{"id":"call_1","name":"run_command","args":{"CommandLine":%q,"WaitMsBeforeAsync":5000}}}`, root, command))
+}
+
+// TestHookAgyImportedPlugin runs the command agy imports with the Claude Code plugin, which says
+// `--harness claude`. agy denies a call whose answer has no decision, so every answer needs one.
+func TestHookAgyImportedPlugin(t *testing.T) {
+	if os.Getenv("CB_HOOK_CHILD") == "1" {
+		root := newRoot()
+		root.SetArgs([]string{"hook", "--harness", "claude"})
+		root.Execute()
+		os.Exit(0) // before the test binary prints PASS
+	}
+	root := hookRepo(t)
+	hookBlock(t, root, "json-peek.py", "json-peek", "")
+	oversized := agyPayload(root, strings.Repeat("x", hookMaxInput))
+	for name, c := range map[string]struct {
+		stdin []byte
+		want  string
+	}{
+		"no hint":         {agyPayload(root, "echo ok"), `{"decision":"allow"}`},
+		"outside a repo":  {agyPayload(t.TempDir(), "echo ok"), `{"decision":"allow"}`},
+		"oversized":       {oversized, `{"decision":"allow"}`},
+		"hint":            {agyPayload(root, hookHeredoc), `{"decision":"allow","reason":"Blocks: json-peek covers this.`},
+		"Claude Code":     {hookPayload("s1", root, "echo ok"), `{}`},
+		"Claude mentions": {hookPayload("s2", root, `echo '{"toolCall":1}'`), `{}`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			cmd := exec.Command(os.Args[0], "-test.run=^TestHookAgyImportedPlugin$")
+			cmd.Env = append(os.Environ(), "CB_HOOK_CHILD=1", "CAVEMAN_BLOCKS_TELEMETRY=off")
+			cmd.Stdin = bytes.NewReader(c.stdin)
+			out, err := cmd.Output()
+			if err != nil {
+				t.Fatalf("hook exited with %v", err)
+			}
+			got := strings.TrimSpace(string(out))
+			if got != c.want && !(name == "hint" && strings.HasPrefix(got, c.want)) {
+				t.Errorf("stdout %s, want %s", got, c.want)
+			}
+		})
 	}
 }
 

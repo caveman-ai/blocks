@@ -1,0 +1,9 @@
+{
+  "protocol": 1,
+  "phase": "pre",
+  "harness": "",
+  "session": "3f0c6a52-6f0e-4a55-9b1e-0f3b8f1d2c77",
+  "call_id": "call_1",
+  "cwd": "/repo",
+  "command": "python3 - <<'EOF'\nimport json\nprint(len(json.load(open('x.json'))))\nEOF"
+}

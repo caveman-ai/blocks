@@ -115,9 +115,9 @@ never reaches a promotion brief.
 The hook must never break a session. The binary exits 0 in every reachable case and expresses
 everything through JSON, because Copilot treats any non-zero exit on its pre-tool hook as a denial of
 the agent's command. Internal errors go to `hook.log` and the decision is empty. The hook reads at most
-1 MiB of stdin, and a 2-second watchdog answers `{}` and exits 0 if a decision has not been written by
-then. Configured timeouts are 5 seconds everywhere; the engine's own budget is 30 ms for a full decision
-and 5 ms for rule 1.
+1 MiB of stdin, and a 2-second watchdog answers `{}` (agy: an explicit allow, once its payload has been read) and exits 0 if a decision
+has not been written by then. Configured timeouts are 5 seconds everywhere; the engine's own budget is
+30 ms for a full decision and 5 ms for rule 1.
 
 `hooks install` copies the binary to `~/.local/share/caveman-blocks/bin/caveman-blocks` (`caveman-blocks.exe`
 on Windows) and writes that absolute path into the harness configuration: `settings.json` under
@@ -152,6 +152,7 @@ Adapters are dialect plus profile; see [INTEGRATION.md](INTEGRATION.md).
 | Gemini CLI | `BeforeTool`, matcher `run_shell_command` | none | `AfterTool` → `additionalContext` | `~/.gemini/settings.json` | 2 | `timeout` in milliseconds: `5000`. |
 | OpenCode | `tool.execute.before`, tool `bash` | none | `tool.execute.after` → appended to `output` | `~/.config/opencode/plugins/caveman-blocks.js` | 1 | A plugin file of ours, written whole with the binary path baked in; speaks the generic protocol. Removed only when its first line is our marker. |
 | pi | `tool_call`, tool `bash` | none | `tool_result` → hint appended to `content` | `~/.pi/agent/extensions/caveman-blocks.js` | 1 | An extension file of ours, written whole with the binary path baked in; speaks the generic protocol, post phase replays by `toolCallId`. `PI_CODING_AGENT_DIR` moves the directory. Removed only when its first line is our marker. |
+| Antigravity CLI (`agy`) | `PreToolUse`, matcher `run_command` | `reason` next to `decision: "allow"` (delivery to the agent unconfirmed) | none | the plugin under `plugins/caveman-blocks/`, imported with `agy plugin import` | 1 | Every answer carries a `decision`, also without a binary: agy 1.5.21 denies a call answered with `{}`. `allow` keeps agy's own permission checks. The imported command says `--harness claude`; the `toolCall` key in the payload selects the dialect. |
 | Amp, Cline | plugin APIs | | | | later | Passive layer only; optional shims under `integrations/`. |
 
 `hooks install` never touches project-level hook files. `hooks status` shows which harnesses are
