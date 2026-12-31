@@ -1,0 +1,4 @@
+{
+  "decision": "allow",
+  "reason": "Blocks: json-peek covers this. Next time: caveman-blocks run json-peek --path <path>"
+}

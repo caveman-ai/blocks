@@ -46,6 +46,12 @@ Primary sources fetched the same day. Local observations are marked. Unconfirmed
 - Instruction file: `GEMINI.md`; `AGENTS.md` only via `context.fileName`. Skills: `.gemini/skills/`, `.agents/skills/`.
 - Transcripts: `~/.gemini/tmp/<hash>/chats/session-*.json`, inputs and outputs.
 
+## Antigravity CLI (added with the agy dialect, 2026-12-31)
+- https://antigravity.google/docs/hooks
+- `PreToolUse`, matcher `run_command`. Input: `hookEventName`, `conversationId`, `cwd`, `workspacePaths`, `stepIdx`, `toolCall{id, name, args}`; the command is `toolCall.args.CommandLine`.
+- Output: `decision allow|auto_approve|deny|ask|force_ask|deny_unless_prior_grant`, `reason`. `allow` keeps the normal permission checks; `auto_approve` skips the prompt. No context field. `PostToolUse` can only replace the output (`overwriteResult`).
+- The docs say an omitted `decision` means allow. agy 1.5.21 denies instead: https://github.com/google-antigravity/antigravity-cli/issues/2136, https://github.com/caveman-ai/blocks/issues/30.
+
 ## Amp, OpenCode, Cline
 - Amp `tool.call` plugin: allow, reject-and-continue, modify. `.amp/plugins/`, `~/.config/amp/plugins/`.
 - OpenCode `tool.execute.before` plugin: throw to block, mutate `output.args` to rewrite. `.opencode/plugins/`, `~/.config/opencode/plugins/`.
@@ -63,4 +69,5 @@ Primary sources fetched the same day. Local observations are marked. Unconfirmed
 - Cursor CLI firing `preToolUse`; Cursor default hook timeout.
 - Copilot: exact field for the bash command in camelCase input; PascalCase acceptance of `updatedInput`.
 - Codex: whether non-2 non-zero exits fail open on PreToolUse; whether `~/.codex/skills` is still read.
+- agy: whether the agent sees `reason` on an allowed call.
 - Cline's current return shapes for blocking and rewriting.

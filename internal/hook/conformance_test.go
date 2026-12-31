@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/caveman-ai/blocks/internal/hook/dialect/agy"
 	"github.com/caveman-ai/blocks/internal/hook/dialect/claude"
 	"github.com/caveman-ai/blocks/internal/hook/dialect/cursor"
 	"github.com/caveman-ai/blocks/internal/hook/dialect/generic"
@@ -26,6 +27,7 @@ type dialect struct {
 // compares with <case>-out.json, both after JSON canonicalization.
 func TestDialectConformance(t *testing.T) {
 	dialects := map[string]dialect{
+		"agy":     {agy.Parse, agy.Render},
 		"claude":  {claude.Parse, claude.Render},
 		"cursor":  {cursor.Parse, cursor.Render},
 		"generic": {generic.Parse, generic.Render},
@@ -67,6 +69,7 @@ func TestParseRejects(t *testing.T) {
 		"claude other event":    `{"hook_event_name":"Stop"}`,
 		"claude object command": `{"hook_event_name":"PreToolUse","tool_input":{"command":{"x":1}}}`,
 		"cursor other event":    `{"hook_event_name":"beforeReadFile"}`,
+		"agy other event":       `{"hookEventName":"Stop"}`,
 	} {
 		var err error
 		switch strings.Fields(name)[0] {
@@ -76,6 +79,8 @@ func TestParseRejects(t *testing.T) {
 			_, err = claude.Parse([]byte(b))
 		case "cursor":
 			_, err = cursor.Parse([]byte(b))
+		case "agy":
+			_, err = agy.Parse([]byte(b))
 		}
 		if err == nil {
 			t.Errorf("%s: parsed without error", name)

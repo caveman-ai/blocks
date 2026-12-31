@@ -1,0 +1,9 @@
+{
+  "protocol": 1,
+  "phase": "post",
+  "harness": "",
+  "session": "3f0c6a52-6f0e-4a55-9b1e-0f3b8f1d2c77",
+  "call_id": "call_2",
+  "cwd": "/repo",
+  "command": "echo ok"
+}

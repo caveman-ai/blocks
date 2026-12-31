@@ -1,0 +1,18 @@
+{
+  "hookEventName": "PostToolUse",
+  "conversationId": "3f0c6a52-6f0e-4a55-9b1e-0f3b8f1d2c77",
+  "workspacePaths": ["/repo"],
+  "cwd": "/repo",
+  "stepIdx": 4,
+  "result": "ok\n",
+  "error": "",
+  "toolCall": {
+    "id": "call_2",
+    "name": "run_command",
+    "args": {
+      "CommandLine": "echo ok",
+      "WaitMsBeforeAsync": 5000,
+      "toolSummary": "Echo ok"
+    }
+  }
+}

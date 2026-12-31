@@ -6,10 +6,12 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/caveman-ai/blocks/internal/blockfile"
 	"github.com/caveman-ai/blocks/internal/hook"
+	"github.com/caveman-ai/blocks/internal/hook/dialect/agy"
 	"github.com/caveman-ai/blocks/internal/hook/dialect/claude"
 	"github.com/caveman-ai/blocks/internal/hook/dialect/cursor"
 	"github.com/caveman-ai/blocks/internal/hook/dialect/generic"
@@ -24,7 +26,7 @@ import (
 func hookCmd() *cobra.Command {
 	var harness, phase string
 	c := &cobra.Command{
-		Use:   "hook --harness <claude|codex|cursor|generic> [--phase pre|post]",
+		Use:   "hook --harness <claude|codex|cursor|agy|generic> [--phase pre|post]",
 		Short: "Entry point the harness calls on every shell command; always exits 0.",
 		// The hook must never fail a session: stray arguments and unknown flags are ignored.
 		Args:               cobra.ArbitraryArgs,
@@ -33,14 +35,24 @@ func hookCmd() *cobra.Command {
 			out := c.OutOrStdout()
 			var once sync.Once
 			answer := func(b []byte) { once.Do(func() { out.Write(b) }) }
+			var agySent atomic.Bool
 			// The watchdog answers empty and exits 0 when stdin never closes or a decision runs long.
 			go func() {
 				time.Sleep(hookDeadline)
+				if agySent.Load() {
+					answer(emptyAnswer("agy", phase))
+				}
 				answer(emptyAnswer(harness, phase))
 				os.Exit(0)
 			}()
 			stdin, _ := io.ReadAll(io.LimitReader(os.Stdin, hookMaxInput))
-			b, sendable := hookAnswer(harness, phase, stdin, time.Now)
+			speaks := harness
+			// agy imports the Claude Code plugin, whose command says claude, and denies on its answers.
+			if harness == "claude" && agy.Sent(stdin) {
+				agySent.Store(true)
+				speaks = "agy"
+			}
+			b, sendable := hookAnswer(speaks, phase, stdin, time.Now)
 			answer(b)
 			// The answer is written. The rest finishes after it or is abandoned when the watchdog
 			// exits: telemetry's once-a-day flush, and a daily prune started by hookAnswer.
@@ -78,6 +90,7 @@ var dialects = map[string]dialect{
 	"claude":  {claude.Parse, claude.Render},
 	"codex":   {claude.Parse, claude.Render},
 	"cursor":  {cursor.Parse, cursor.Render},
+	"agy":     {agy.Parse, agy.Render},
 	"generic": {generic.Parse, generic.Render},
 }
 

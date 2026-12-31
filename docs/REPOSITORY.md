@@ -26,7 +26,7 @@ caveman-blocks/
     index/                   INDEX.md and managed-section rendering, freshness check (pure)
     hook/                    decision engine                   (pure; golden tables in internal/hook/testdata/)
       protocol/              generic JSON request/response, versioned (pure)
-      dialect/<name>/        claude, cursor, generic: parse + render (pure; conformance fixtures)
+      dialect/<name>/        agy, claude, cursor, generic: parse + render (pure; conformance fixtures)
       profiles.toml          per-harness data: dialect, events, timeout, config path and format
       install/               config_format writers: insert, remove, status for each config file shape
       testdata/              golden decision tables, dialect conformance fixtures, install cases
@@ -84,7 +84,7 @@ caveman-blocks/
 | `diff [name]` / `update [name]` | Phase 2: compare and refresh first-party blocks against a newer registry |
 | `export` | Write `SKILL.md` wrappers into `.claude/skills/` and `.agents/skills/` |
 | `stats [--since 7d]` | Summarize counted events |
-| `hook --harness <claude\|codex\|cursor\|generic> [--phase pre\|post]` | Entry point the harness calls; `generic` speaks the protocol in INTEGRATION.md; always exits 0 |
+| `hook --harness <claude\|codex\|cursor\|agy\|generic> [--phase pre\|post]` | Entry point the harness calls; `generic` speaks the protocol in INTEGRATION.md; always exits 0 |
 | `telemetry status\|on\|off` | Show, enable or disable usage counts; see [TELEMETRY.md](TELEMETRY.md). A hidden `telemetry flush` is the detached sender |
 | `doctor` | Report binary and hook copy versions, hook configs and trust notes, Python, parent `CLAUDE.md`, CI workflow, sync state, indexed blocks |
 | `version [--json]` | Print the version; `--json` adds `capabilities` (`hooks_status_json`) |

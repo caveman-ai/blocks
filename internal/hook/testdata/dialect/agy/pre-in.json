@@ -1,0 +1,16 @@
+{
+  "hookEventName": "PreToolUse",
+  "conversationId": "3f0c6a52-6f0e-4a55-9b1e-0f3b8f1d2c77",
+  "workspacePaths": ["/repo"],
+  "cwd": "/repo",
+  "stepIdx": 4,
+  "toolCall": {
+    "id": "call_1",
+    "name": "run_command",
+    "args": {
+      "CommandLine": "python3 - <<'EOF'\nimport json\nprint(len(json.load(open('x.json'))))\nEOF",
+      "WaitMsBeforeAsync": 5000,
+      "toolSummary": "Count keys"
+    }
+  }
+}
